@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>Nelson AI | Nelson AI Technologies</title>
+
+  <meta name="description" content="Nelson AI is an intelligent assistant by Nelson AI Technologies.">
 
   <style>
     * {
@@ -191,31 +194,41 @@
   </header>
 
   <main>
+
     <section class="welcome">
       <h2>Welcome to Nelson AI</h2>
-      <p>Your intelligent AI assistant.<br>
-      Ask questions, explore ideas and learn something new.</p>
+      <p>
+        Your intelligent AI assistant.<br>
+        Ask questions, explore ideas and learn something new.
+      </p>
     </section>
 
     <section id="chat" aria-live="polite">
       <div class="message assistant">
-        Hello! Welcome to Nelson AI. The online AI connection is being prepared.
+        Hello! Welcome to Nelson AI 5.0.
+        Your assistant is ready to receive your messages.
       </div>
     </section>
 
     <div class="status" id="status">
-      Online AI connection not configured yet.
+      Connecting to Nelson AI backend...
     </div>
 
     <form class="input-area" id="chatForm">
+
       <textarea
         id="messageInput"
         placeholder="Message Nelson AI..."
         aria-label="Your message"
         required
       ></textarea>
-      <button type="submit" id="sendButton">Send</button>
+
+      <button type="submit" id="sendButton">
+        Send
+      </button>
+
     </form>
+
   </main>
 
   <footer>
@@ -223,10 +236,12 @@
   </footer>
 
   <script>
-    // The hosted AI backend will be connected here later.
-    // Never put a private API key in this website.
+    // =====================================
+    // NELSON AI 5.0
+    // WEBSITE AND BACKEND CONNECTION
+    // =====================================
 
-    const API_URL = "";
+    const API_URL = "/api/chat";
 
     const chat = document.getElementById("chat");
     const form = document.getElementById("chatForm");
@@ -234,62 +249,119 @@
     const button = document.getElementById("sendButton");
     const statusText = document.getElementById("status");
 
+    let isSending = false;
+
     function addMessage(text, sender) {
       const message = document.createElement("div");
+
       message.className = "message " + sender;
-      message.textContent = text;
+      message.textContent = String(text);
+
       chat.appendChild(message);
       chat.scrollTop = chat.scrollHeight;
     }
 
+    async function checkBackend() {
+      try {
+        const response = await fetch(API_URL, {
+          method: "GET",
+          headers: {
+            "Accept": "application/json"
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error("Backend unavailable");
+        }
+
+        const data = await response.json();
+
+        if (data.success) {
+          statusText.textContent = "Nelson AI backend connected.";
+        } else {
+          throw new Error("Backend check failed");
+        }
+
+      } catch (error) {
+        statusText.textContent = "Backend connection unavailable.";
+      }
+    }
+
     form.addEventListener("submit", async function(event) {
+
       event.preventDefault();
 
+      if (isSending) return;
+
       const text = input.value.trim();
+
       if (!text) return;
 
       addMessage(text, "user");
+
       input.value = "";
-
-      if (!API_URL) {
-        addMessage(
-          "The online AI service has not been connected yet. Please check back after setup.",
-          "assistant"
-        );
-        statusText.textContent = "AI backend not connected.";
-        return;
-      }
-
+      isSending = true;
       button.disabled = true;
-      statusText.textContent = "Nelson AI is responding...";
+
+      statusText.textContent = "Nelson AI is thinking...";
 
       try {
+
         const response = await fetch(API_URL, {
           method: "POST",
+
           headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "Accept": "application/json"
           },
-          body: JSON.stringify({ message: text })
+
+          body: JSON.stringify({
+            message: text
+          })
         });
 
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data.error || "The AI service is unavailable.");
+          throw new Error(
+            data.error || "AI service unavailable."
+          );
         }
 
-        addMessage(data.reply, "assistant");
+        const reply = data.reply || data.message;
+
+        if (!reply) {
+          throw new Error("Empty response from backend.");
+        }
+
+        addMessage(reply, "assistant");
+
         statusText.textContent = "Response received.";
+
       } catch (error) {
+
         addMessage(
-          "Sorry, Nelson AI could not connect. Please try again later.",
+          "Sorry, Nelson AI could not connect. Please try again.",
           "assistant"
         );
-        statusText.textContent = "Connection problem.";
+
+        statusText.textContent = "Connection error.";
+
+        console.error("Nelson AI error:", error);
+
       } finally {
+
+        isSending = false;
         button.disabled = false;
+        input.focus();
+
       }
+
     });
+
+    // Check the backend when the website opens.
+    checkBackend();
+
   </script>
 
 </body>
